@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Hello World</title>
+<style>
+:root{--bg:#f4f6fb;--card:#fff;--line:#e3e8f2;--fg:#1f2937;--mute:#8a94a6;--acc:#5b5bf6;--up:#e5484d;--down:#16a34a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 -apple-system,"PingFang SC","Noto Sans SC",sans-serif;padding:18px 16px 30px}
+h1{margin:6px 0 2px;font-size:30px;background:linear-gradient(135deg,#6d6af8,#4f8bff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:var(--mute);font-size:13px;margin-bottom:16px}
+.card{background:var(--card);border-radius:18px;padding:16px;margin-bottom:14px;box-shadow:0 2px 14px #0f172a12}
+.ttl{display:flex;justify-content:space-between;align-items:center;color:var(--mute);font-size:13px;margin-bottom:8px}
+.big{font-size:44px;font-weight:700;line-height:1.1}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+.pill{background:#f1f4f9;border-radius:10px;padding:6px 10px;font-size:13px}
+.days{display:flex;gap:8px;margin-top:12px}
+.day{flex:1;background:#f1f4f9;border-radius:12px;padding:8px;text-align:center;font-size:13px}
+.day b{display:block;font-size:15px;margin:2px 0}
+.chg{font-size:18px;font-weight:600;margin-left:8px}
+canvas{width:100%;height:150px;margin-top:12px;display:block}
+.err{color:var(--up);font-size:13px}
+</style>
+</head>
+<body>
+<h1>Hello World</h1>
+<div class="sub" id="now"></div>
+
+<div class="card">
+  <div class="ttl"><span>📍 郑州天气</span><span id="w_upd"></span></div>
+  <div id="weather">加载中…</div>
+</div>
+
+<div class="card">
+  <div class="ttl"><span>📈 上证指数 000001</span><span id="s_upd"></span></div>
+  <div id="stock">加载中…</div>
+  <canvas id="chart"></canvas>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const pad = n => String(n).padStart(2, "0");
+const hm = d => pad(d.getHours()) + ":" + pad(d.getMinutes()) + ":" + pad(d.getSeconds());
+const WMO = {0:"晴",1:"大致晴",2:"多云",3:"阴",45:"雾",48:"雾凇",51:"小毛毛雨",53:"毛毛雨",55:"大毛毛雨",56:"冻毛毛雨",57:"冻毛毛雨",
+  61:"小雨",63:"中雨",65:"大雨",66:"冻雨",67:"冻雨",71:"小雪",73:"中雪",75:"大雪",77:"雪粒",80:"阵雨",81:"阵雨",82:"强阵雨",
+  85:"阵雪",86:"强阵雪",95:"雷阵雨",96:"雷阵雨伴冰雹",99:"强雷阵雨伴冰雹"};
+const ICON = c => c === 0 ? "☀️" : c <= 2 ? "🌤️" : c === 3 ? "☁️" : c <= 48 ? "🌫️" : c <= 67 || (c >= 80 && c <= 82) ? "🌧️" : c <= 86 ? "❄️" : "⛈️";
+
+function tick(){ const d = new Date(); $("#now").textContent = d.getFullYear() + "年" + (d.getMonth()+1) + "月" + d.getDate() + "日 " + hm(d); }
+
+async function loadWeather(){
+  try {
+    const u = "https://api.open-meteo.com/v1/forecast?latitude=34.75&longitude=113.62&timezone=Asia%2FShanghai&forecast_days=3" +
+      "&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m" +
+      "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max";
+    const w = await (await fetch(u)).json();
+    const c = w.current, d = w.daily, names = ["今天", "明天", "后天"];
+    $("#weather").innerHTML = `<div style="display:flex;align-items:center;gap:12px"><span style="font-size:46px">${ICON(c.weather_code)}</span>
+      <div><div class="big">${Math.round(c.temperature_2m)}°</div><div>${WMO[c.weather_code] || ""}</div></div></div>
+      <div class="row"><span class="pill">体感 ${Math.round(c.apparent_temperature)}°</span><span class="pill">湿度 ${c.relative_humidity_2m}%</span><span class="pill">风速 ${Math.round(c.wind_speed_10m)} km/h</span></div>
+      <div class="days">${d.time.map((t, i) => `<div class="day">${names[i]}<b>${ICON(d.weather_code[i])} ${WMO[d.weather_code[i]] || ""}</b>${Math.round(d.temperature_2m_min[i])}° ~ ${Math.round(d.temperature_2m_max[i])}°<br><span style="color:var(--mute)">降水 ${d.precipitation_probability_max[i] ?? "-"}%</span></div>`).join("")}</div>`;
+    $("#w_upd").textContent = "更新于 " + hm(new Date());
+  } catch (e) { $("#weather").innerHTML = `<div class="err">天气加载失败，请检查网络</div>`; }
+}
+
+// 东方财富分时数据（JSONP），带昨收；用最后一分钟作为最新价
+function jsonp(url){
+  return new Promise((ok, fail) => {
+    const cb = "cb" + Date.now() + Math.floor(Math.random() * 1000), s = document.createElement("script");
+    window[cb] = d => { ok(d); delete window[cb]; s.remove(); };
+    s.onerror = () => { fail(new Error("网络错误")); delete window[cb]; s.remove(); };
+    s.src = url + "&cb=" + cb; document.body.appendChild(s);
+    setTimeout(() => { if (window[cb]) { fail(new Error("超时")); delete window[cb]; s.remove(); } }, 10000);
+  });
+}
+function trading(){
+  const d = new Date(Date.now() + (new Date().getTimezoneOffset() + 480) * 60000);   // 北京时间
+  const m = d.getHours() * 60 + d.getMinutes(), wd = d.getDay();
+  return wd >= 1 && wd <= 5 && ((m >= 555 && m <= 690) || (m >= 780 && m <= 900));
+}
+async function loadStock(){
+  try {
+    const r = await jsonp("https://push2his.eastmoney.com/api/qt/stock/trends2/get?secid=1.000001&fields1=f1,f2,f8&fields2=f51,f53,f54,f55&iscr=0&ndays=1&ut=fa5fd1943c7b386f172d6893dbfba10b");
+    const pre = r.data.preClose, pts = r.data.trends.map(t => { const a = t.split(","); return {t: a[0].slice(11), v: +a[1], hi: +a[2], lo: +a[3]}; });
+    if (!pts.length) throw new Error("没有数据");
+    const last = pts[pts.length - 1].v, chg = last - pre, pct = chg / pre * 100, col = chg >= 0 ? "var(--up)" : "var(--down)";
+    const hi = Math.max(...pts.map(p => p.hi)), lo = Math.min(...pts.map(p => p.lo));
+    $("#stock").innerHTML = `<div><span class="big" style="color:${col}">${last.toFixed(2)}</span><span class="chg" style="color:${col}">${chg >= 0 ? "+" : ""}${chg.toFixed(2)}  ${chg >= 0 ? "+" : ""}${pct.toFixed(2)}%</span></div>
+      <div class="row"><span class="pill">今开 ${pts[0].v.toFixed(2)}</span><span class="pill">最高 ${hi.toFixed(2)}</span><span class="pill">最低 ${lo.toFixed(2)}</span><span class="pill">昨收 ${pre.toFixed(2)}</span></div>`;
+    $("#s_upd").textContent = (trading() ? "交易中 · " : "已休市 · ") + pts[pts.length - 1].t;
+    draw(pts, pre, col);
+  } catch (e) { $("#stock").innerHTML = `<div class="err">行情加载失败：${e.message}</div>`; }
+}
+function draw(pts, pre, col){
+  const cv = $("#chart"), dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = 150;
+  cv.width = W * dpr; cv.height = H * dpr; const g = cv.getContext("2d"); g.scale(dpr, dpr);
+  const vals = pts.map(p => p.v).concat([pre]), mx = Math.max(...vals), mn = Math.min(...vals), span = (mx - mn) || 1;
+  const N = 241, x = i => i / (N - 1) * W, y = v => 8 + (mx - v) / span * (H - 24);
+  g.strokeStyle = "#e3e8f2"; g.setLineDash([4, 4]); g.beginPath(); g.moveTo(0, y(pre)); g.lineTo(W, y(pre)); g.stroke(); g.setLineDash([]);
+  const c = getComputedStyle(document.body).getPropertyValue(col.slice(4, -1)).trim() || "#5b5bf6";
+  const grad = g.createLinearGradient(0, 0, 0, H); grad.addColorStop(0, c + "33"); grad.addColorStop(1, c + "00");
+  g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(x(i), y(p.v)) : g.moveTo(x(i), y(p.v)));
+  g.strokeStyle = c; g.lineWidth = 2; g.stroke();
+  g.lineTo(x(pts.length - 1), H); g.lineTo(0, H); g.closePath(); g.fillStyle = grad; g.fill();
+  g.fillStyle = "#8a94a6"; g.font = "11px sans-serif"; g.fillText("9:30", 0, H - 2); g.fillText("11:30/13:00", W / 2 - 30, H - 2); g.fillText("15:00", W - 30, H - 2);
+}
+
+window.refreshAll = () => { loadWeather(); loadStock(); };
+tick(); setInterval(tick, 1000);
+refreshAll();
+setInterval(() => { if (trading()) loadStock(); }, 5000);
+setInterval(loadWeather, 10 * 60 * 1000);
+</script>
+</body>
+</html>
