@@ -2,115 +2,287 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>Hello World</title>
 <style>
 :root{--bg:#f4f6fb;--card:#fff;--line:#e3e8f2;--fg:#1f2937;--mute:#8a94a6;--acc:#5b5bf6;--up:#e5484d;--down:#16a34a}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 -apple-system,"PingFang SC","Noto Sans SC",sans-serif;padding:18px 16px 30px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--fg);font:15px/1.5 -apple-system,"PingFang SC","Noto Sans SC",sans-serif}
+main{padding:18px 16px 90px}
+.page{display:none}.page.on{display:block}
 h1{margin:6px 0 2px;font-size:30px;background:linear-gradient(135deg,#6d6af8,#4f8bff);-webkit-background-clip:text;background-clip:text;color:transparent}
+h2{margin:4px 0 12px;font-size:22px}
 .sub{color:var(--mute);font-size:13px;margin-bottom:16px}
 .card{background:var(--card);border-radius:18px;padding:16px;margin-bottom:14px;box-shadow:0 2px 14px #0f172a12}
 .ttl{display:flex;justify-content:space-between;align-items:center;color:var(--mute);font-size:13px;margin-bottom:8px}
 .big{font-size:44px;font-weight:700;line-height:1.1}
-.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .pill{background:#f1f4f9;border-radius:10px;padding:6px 10px;font-size:13px}
-.days{display:flex;gap:8px;margin-top:12px}
-.day{flex:1;background:#f1f4f9;border-radius:12px;padding:8px;text-align:center;font-size:13px}
-.day b{display:block;font-size:15px;margin:2px 0}
-.chg{font-size:18px;font-weight:600;margin-left:8px}
-canvas{width:100%;height:150px;margin-top:12px;display:block}
+.chip{border:0;background:#f1f4f9;border-radius:999px;padding:7px 13px;font-size:14px;color:var(--fg)}
+.chip.on{background:var(--acc);color:#fff}
+.days{display:flex;flex-direction:column;gap:6px;margin-top:12px}
+.day{display:flex;align-items:center;justify-content:space-between;background:#f6f8fc;border-radius:12px;padding:8px 12px;font-size:14px}
 .err{color:var(--up);font-size:13px}
+input{width:100%;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:15px;background:#fff;outline:none}
+.hello{text-align:center;padding:60px 0 30px}
+.hello .wave{font-size:72px}
+.hello h1{font-size:44px}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:#fffffff2;border-top:1px solid var(--line);padding:6px 0 calc(6px + env(safe-area-inset-bottom))}
+nav button{flex:1;border:0;background:none;font-size:12px;color:var(--mute);padding:4px 0}
+nav button b{display:block;font-size:22px;font-weight:400}
+nav button.on{color:var(--acc)}
+canvas{width:100%;display:block;touch-action:none}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--mute);margin-top:8px}
+.note{font-size:12px;color:var(--mute);margin-top:10px;line-height:1.6}
 </style>
 </head>
 <body>
-<h1>Hello World</h1>
-<div class="sub" id="now"></div>
+<main>
+<!-- ① Hello World -->
+<section class="page on" id="p-hello">
+  <div class="hello">
+    <div class="wave">👋</div>
+    <h1>Hello World</h1>
+    <div class="sub" id="now"></div>
+  </div>
+  <div class="card">
+    <div class="ttl"><span>这个 App 里有</span></div>
+    <div>🌤️ 可选城市的天气（当前 + 未来 7 天）</div>
+    <div>🍶 酒类指数 K 线：贵州茅台、五粮液、山西汾酒等权合成</div>
+  </div>
+</section>
 
-<div class="card">
-  <div class="ttl"><span>📍 郑州天气</span><span id="w_upd"></span></div>
-  <div id="weather">加载中…</div>
-</div>
+<!-- ② 天气 -->
+<section class="page" id="p-weather">
+  <h2>天气</h2>
+  <div class="row" id="cities" style="margin:0 0 10px"></div>
+  <input id="q" placeholder="搜索其他城市，如：杭州、Tokyo" enterkeyhint="search">
+  <div id="hits" class="row"></div>
+  <div class="card" style="margin-top:12px">
+    <div class="ttl"><span id="w_city">—</span><span id="w_upd"></span></div>
+    <div id="weather">加载中…</div>
+  </div>
+</section>
 
-<div class="card">
-  <div class="ttl"><span>📈 上证指数 000001</span><span id="s_upd"></span></div>
-  <div id="stock">加载中…</div>
-  <canvas id="chart"></canvas>
-</div>
+<!-- ③ 酒类指数 -->
+<section class="page" id="p-index">
+  <h2>酒类指数</h2>
+  <div class="card">
+    <div class="ttl"><span>茅台 · 五粮液 · 汾酒 等权（起点 1000）</span><span id="k_upd"></span></div>
+    <div id="k_head">加载中…</div>
+    <div class="row" id="ranges" style="margin-top:8px"></div>
+    <canvas id="kc" height="360"></canvas>
+    <div class="legend" id="k_tip"></div>
+    <div class="row" id="parts"></div>
+    <div class="note">算法：取三只股票前复权日线，每只用区间第一天收盘价归一化，开/高/低/收分别取三只的平均 × 1000；成交额为三只合计。仅供展示，不构成投资建议。行情来自腾讯证券公开数据（备用东方财富）；成交额按成交量×收盘价估算。</div>
+  </div>
+</section>
+</main>
+
+<nav>
+  <button class="on" data-p="hello"><b>👋</b>Hello</button>
+  <button data-p="weather"><b>🌤️</b>天气</button>
+  <button data-p="index"><b>🍶</b>酒类指数</button>
+</nav>
 
 <script>
 const $ = s => document.querySelector(s);
 const pad = n => String(n).padStart(2, "0");
-const hm = d => pad(d.getHours()) + ":" + pad(d.getMinutes()) + ":" + pad(d.getSeconds());
+const store = (k, v) => v === undefined ? JSON.parse(localStorage.getItem(k) || "null") : localStorage.setItem(k, JSON.stringify(v));
+
+// ───── 页面切换 ─────
+let page = store("page") || "hello", wLoaded = false, kData = null;
+function show(p){
+  page = p; store("page", p);
+  document.querySelectorAll(".page").forEach(e => e.classList.toggle("on", e.id === "p-" + p));
+  document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.p === p));
+  if (p === "weather" && !wLoaded) loadWeather();
+  if (p === "index") { if (!kData) loadIndex(); else drawK(); }
+}
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => show(b.dataset.p));
+function tick(){ const d = new Date(); $("#now").textContent = d.getFullYear() + "年" + (d.getMonth()+1) + "月" + d.getDate() + "日 " + pad(d.getHours()) + ":" + pad(d.getMinutes()) + ":" + pad(d.getSeconds()); }
+setInterval(tick, 1000); tick();
+
+// ───── 天气 ─────
+const CITIES = [["北京",39.90,116.41],["上海",31.23,121.47],["广州",23.13,113.26],["深圳",22.54,114.06],["郑州",34.75,113.62],
+  ["成都",30.66,104.07],["贵阳",26.58,106.72],["杭州",30.27,120.16],["吉隆坡",3.14,101.69]];
 const WMO = {0:"晴",1:"大致晴",2:"多云",3:"阴",45:"雾",48:"雾凇",51:"小毛毛雨",53:"毛毛雨",55:"大毛毛雨",56:"冻毛毛雨",57:"冻毛毛雨",
   61:"小雨",63:"中雨",65:"大雨",66:"冻雨",67:"冻雨",71:"小雪",73:"中雪",75:"大雪",77:"雪粒",80:"阵雨",81:"阵雨",82:"强阵雨",
   85:"阵雪",86:"强阵雪",95:"雷阵雨",96:"雷阵雨伴冰雹",99:"强雷阵雨伴冰雹"};
 const ICON = c => c === 0 ? "☀️" : c <= 2 ? "🌤️" : c === 3 ? "☁️" : c <= 48 ? "🌫️" : c <= 67 || (c >= 80 && c <= 82) ? "🌧️" : c <= 86 ? "❄️" : "⛈️";
+const WK = "日一二三四五六";
+let city = store("city") || CITIES[4];
 
-function tick(){ const d = new Date(); $("#now").textContent = d.getFullYear() + "年" + (d.getMonth()+1) + "月" + d.getDate() + "日 " + hm(d); }
+function renderCities(){
+  $("#cities").innerHTML = "";
+  const list = CITIES.some(c => c[0] === city[0]) ? CITIES : [city, ...CITIES];
+  list.forEach(c => { const b = document.createElement("button"); b.className = "chip" + (c[0] === city[0] ? " on" : ""); b.textContent = c[0];
+    b.onclick = () => pick(c); $("#cities").appendChild(b); });
+}
+function pick(c){ city = c; store("city", c); $("#hits").innerHTML = ""; $("#q").value = ""; loadWeather(); }
 
 async function loadWeather(){
+  wLoaded = true; renderCities();
+  $("#w_city").textContent = "📍 " + city[0];
+  $("#weather").textContent = "加载中…";
   try {
-    const u = "https://api.open-meteo.com/v1/forecast?latitude=34.75&longitude=113.62&timezone=Asia%2FShanghai&forecast_days=3" +
+    const u = "https://api.open-meteo.com/v1/forecast?latitude=" + city[1] + "&longitude=" + city[2] + "&timezone=auto&forecast_days=7" +
       "&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m" +
       "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max";
-    const w = await (await fetch(u)).json();
-    const c = w.current, d = w.daily, names = ["今天", "明天", "后天"];
-    $("#weather").innerHTML = `<div style="display:flex;align-items:center;gap:12px"><span style="font-size:46px">${ICON(c.weather_code)}</span>
-      <div><div class="big">${Math.round(c.temperature_2m)}°</div><div>${WMO[c.weather_code] || ""}</div></div></div>
-      <div class="row"><span class="pill">体感 ${Math.round(c.apparent_temperature)}°</span><span class="pill">湿度 ${c.relative_humidity_2m}%</span><span class="pill">风速 ${Math.round(c.wind_speed_10m)} km/h</span></div>
-      <div class="days">${d.time.map((t, i) => `<div class="day">${names[i]}<b>${ICON(d.weather_code[i])} ${WMO[d.weather_code[i]] || ""}</b>${Math.round(d.temperature_2m_min[i])}° ~ ${Math.round(d.temperature_2m_max[i])}°<br><span style="color:var(--mute)">降水 ${d.precipitation_probability_max[i] ?? "-"}%</span></div>`).join("")}</div>`;
-    $("#w_upd").textContent = "更新于 " + hm(new Date());
-  } catch (e) { $("#weather").innerHTML = `<div class="err">天气加载失败，请检查网络</div>`; }
+    const w = await (await fetch(u)).json(), c = w.current, d = w.daily;
+    let days = "";
+    for (let i = 0; i < d.time.length; i++) {
+      const t = new Date(d.time[i] + "T00:00"), pp = d.precipitation_probability_max[i];
+      days += `<div class="day"><span>${i === 0 ? "今天" : "周" + WK[t.getDay()]} <span style="color:var(--mute)">${t.getMonth()+1}/${t.getDate()}</span></span>
+        <span>${ICON(d.weather_code[i])} ${WMO[d.weather_code[i]] || ""}</span>
+        <span style="color:var(--mute)">💧${pp == null ? "-" : pp}%</span>
+        <b>${Math.round(d.temperature_2m_min[i])}° / ${Math.round(d.temperature_2m_max[i])}°</b></div>`;
+    }
+    $("#weather").innerHTML = `<div><span class="big">${ICON(c.weather_code)} ${Math.round(c.temperature_2m)}°</span>
+      <span style="font-size:18px;margin-left:8px">${WMO[c.weather_code] || ""}</span></div>
+      <div class="row"><span class="pill">体感 ${Math.round(c.apparent_temperature)}°</span><span class="pill">湿度 ${c.relative_humidity_2m}%</span>
+      <span class="pill">风速 ${Math.round(c.wind_speed_10m)} km/h</span></div><div class="days">${days}</div>`;
+    $("#w_upd").textContent = "当地 " + c.time.slice(11);
+  } catch (e) { $("#weather").innerHTML = `<div class="err">天气加载失败：${e.message}</div>`; }
+}
+let qt;
+$("#q").addEventListener("input", () => { clearTimeout(qt); qt = setTimeout(search, 400); });
+async function search(){
+  const q = $("#q").value.trim(); if (!q) { $("#hits").innerHTML = ""; return; }
+  try {
+    const r = await (await fetch("https://geocoding-api.open-meteo.com/v1/search?count=8&language=zh&name=" + encodeURIComponent(q))).json();
+    $("#hits").innerHTML = "";
+    (r.results || []).forEach(x => { const b = document.createElement("button"); b.className = "chip";
+      b.textContent = x.name + (x.admin1 && x.admin1 !== x.name ? " · " + x.admin1 : "") + (x.country_code !== "CN" ? " · " + x.country : "");
+      b.onclick = () => pick([x.name, x.latitude, x.longitude]); $("#hits").appendChild(b); });
+    if (!(r.results || []).length) $("#hits").innerHTML = '<span class="sub">没找到这个城市</span>';
+  } catch (e) { $("#hits").innerHTML = `<span class="err">搜索失败：${e.message}</span>`; }
 }
 
-// 东方财富分时数据（JSONP），带昨收；用最后一分钟作为最新价
+// ───── 酒类指数 ─────
+const STOCKS = [["sh600519","贵州茅台"],["sz000858","五粮液"],["sh600809","山西汾酒"]];
+const RANGES = [["3 个月",66],["6 个月",125],["1 年",250],["2 年",500]];
+let kRange = store("krange") || 125, kOff = 0, kSel = -1;
+
 function jsonp(url){
   return new Promise((ok, fail) => {
-    const cb = "cb" + Date.now() + Math.floor(Math.random() * 1000), s = document.createElement("script");
+    const cb = "cb" + Date.now() + Math.floor(Math.random() * 100000), s = document.createElement("script");
     window[cb] = d => { ok(d); delete window[cb]; s.remove(); };
     s.onerror = () => { fail(new Error("网络错误")); delete window[cb]; s.remove(); };
     s.src = url + "&cb=" + cb; document.body.appendChild(s);
-    setTimeout(() => { if (window[cb]) { fail(new Error("超时")); delete window[cb]; s.remove(); } }, 10000);
+    setTimeout(() => { if (window[cb]) { fail(new Error("超时")); delete window[cb]; s.remove(); } }, 12000);
   });
 }
-function trading(){
-  const d = new Date(Date.now() + (new Date().getTimezoneOffset() + 480) * 60000);   // 北京时间
-  const m = d.getHours() * 60 + d.getMinutes(), wd = d.getDay();
-  return wd >= 1 && wd <= 5 && ((m >= 555 && m <= 690) || (m >= 780 && m <= 900));
+// 腾讯行情：返回 var 名=JSON，用 script 标签加载
+function jsvar(url){
+  return new Promise((ok, fail) => {
+    const v = "kv" + Date.now() + Math.floor(Math.random() * 100000), s = document.createElement("script");
+    const done = () => { delete window[v]; s.remove(); };
+    s.onload = () => { const d = window[v]; done(); d ? ok(d) : fail(new Error("没有数据")); };
+    s.onerror = () => { done(); fail(new Error("网络错误")); };
+    s.src = url + "&_var=" + v; document.body.appendChild(s);
+    setTimeout(() => { if (s.parentNode) { done(); fail(new Error("超时")); } }, 12000);
+  });
 }
-async function loadStock(){
+// 每只返回 {日期: [开, 收, 高, 低, 成交额]}：腾讯为主，东方财富备用
+async function daily(code){
   try {
-    const r = await jsonp("https://push2his.eastmoney.com/api/qt/stock/trends2/get?secid=1.000001&fields1=f1,f2,f8&fields2=f51,f53,f54,f55&iscr=0&ndays=1&ut=fa5fd1943c7b386f172d6893dbfba10b");
-    const pre = r.data.preClose, pts = r.data.trends.map(t => { const a = t.split(","); return {t: a[0].slice(11), v: +a[1], hi: +a[2], lo: +a[3]}; });
-    if (!pts.length) throw new Error("没有数据");
-    const last = pts[pts.length - 1].v, chg = last - pre, pct = chg / pre * 100, col = chg >= 0 ? "var(--up)" : "var(--down)";
-    const hi = Math.max(...pts.map(p => p.hi)), lo = Math.min(...pts.map(p => p.lo));
-    $("#stock").innerHTML = `<div><span class="big" style="color:${col}">${last.toFixed(2)}</span><span class="chg" style="color:${col}">${chg >= 0 ? "+" : ""}${chg.toFixed(2)}  ${chg >= 0 ? "+" : ""}${pct.toFixed(2)}%</span></div>
-      <div class="row"><span class="pill">今开 ${pts[0].v.toFixed(2)}</span><span class="pill">最高 ${hi.toFixed(2)}</span><span class="pill">最低 ${lo.toFixed(2)}</span><span class="pill">昨收 ${pre.toFixed(2)}</span></div>`;
-    $("#s_upd").textContent = (trading() ? "交易中 · " : "已休市 · ") + pts[pts.length - 1].t;
-    draw(pts, pre, col);
-  } catch (e) { $("#stock").innerHTML = `<div class="err">行情加载失败：${e.message}</div>`; }
+    const r = await jsvar("https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param=" + code + ",day,,," + kRange + ",qfq");
+    const x = r.data[code], rows = x.qfqday || x.day || [], m = {};
+    rows.forEach(a => { const v = a.slice(1, 6).map(Number); m[a[0]] = [v[0], v[1], v[2], v[3], v[4] * 100 * v[1]]; });   // 成交量（手）× 收盘价 ≈ 成交额
+    if (Object.keys(m).length) return m;
+  } catch (e) {}
+  const r = await jsonp("https://push2his.eastmoney.com/api/qt/stock/kline/get?secid=" + (code.startsWith("sh") ? "1." : "0.") + code.slice(2) +
+    "&fields1=f1,f2,f3&fields2=f51,f52,f53,f54,f55,f56,f57&klt=101&fqt=1&end=20500101&lmt=" + kRange + "&ut=fa5fd1943c7b386f172d6893dbfba10b");
+  const m = {}; ((r.data && r.data.klines) || []).forEach(l => { const a = l.split(","); const v = a.slice(1).map(Number); m[a[0]] = [v[0], v[1], v[2], v[3], v[5]]; });
+  return m;
 }
-function draw(pts, pre, col){
-  const cv = $("#chart"), dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = 150;
-  cv.width = W * dpr; cv.height = H * dpr; const g = cv.getContext("2d"); g.scale(dpr, dpr);
-  const vals = pts.map(p => p.v).concat([pre]), mx = Math.max(...vals), mn = Math.min(...vals), span = (mx - mn) || 1;
-  const N = 241, x = i => i / (N - 1) * W, y = v => 8 + (mx - v) / span * (H - 24);
-  g.strokeStyle = "#e3e8f2"; g.setLineDash([4, 4]); g.beginPath(); g.moveTo(0, y(pre)); g.lineTo(W, y(pre)); g.stroke(); g.setLineDash([]);
-  const c = getComputedStyle(document.body).getPropertyValue(col.slice(4, -1)).trim() || "#5b5bf6";
-  const grad = g.createLinearGradient(0, 0, 0, H); grad.addColorStop(0, c + "33"); grad.addColorStop(1, c + "00");
-  g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(x(i), y(p.v)) : g.moveTo(x(i), y(p.v)));
-  g.strokeStyle = c; g.lineWidth = 2; g.stroke();
-  g.lineTo(x(pts.length - 1), H); g.lineTo(0, H); g.closePath(); g.fillStyle = grad; g.fill();
-  g.fillStyle = "#8a94a6"; g.font = "11px sans-serif"; g.fillText("9:30", 0, H - 2); g.fillText("11:30/13:00", W / 2 - 30, H - 2); g.fillText("15:00", W - 30, H - 2);
+function renderRanges(){
+  $("#ranges").innerHTML = "";
+  RANGES.forEach(([t, n]) => { const b = document.createElement("button"); b.className = "chip" + (n === kRange ? " on" : ""); b.textContent = t;
+    b.onclick = () => { kRange = n; store("krange", n); kData = null; loadIndex(); }; $("#ranges").appendChild(b); });
 }
+async function loadIndex(){
+  renderRanges(); $("#k_head").textContent = "加载中…";
+  try {
+    const maps = await Promise.all(STOCKS.map(([code]) => daily(code)));
+    // 只用三只都有数据的交易日（停牌日跳过）
+    const dates = Object.keys(maps[0]).filter(d => maps[1][d] && maps[2][d]).sort();
+    if (dates.length < 2) throw new Error("没有拿到行情");
+    const base = maps.map(m => m[dates[0]][1]);
+    const avg = (d, i) => 1000 * maps.reduce((s, m, k) => s + m[d][i] / base[k], 0) / 3;
+    kData = dates.map(d => ({ d, o: avg(d, 0), c: avg(d, 1), h: avg(d, 2), l: avg(d, 3), amt: maps.reduce((s, m) => s + m[d][4], 0) }));
+    kData.forEach(k => { k.h = Math.max(k.h, k.o, k.c); k.l = Math.min(k.l, k.o, k.c); });
+    kOff = 0; kSel = -1;
+    head(kData.length - 1);
+    $("#k_upd").textContent = "截至 " + dates[dates.length - 1];
+    const L = dates[dates.length - 1], P = dates[dates.length - 2];
+    $("#parts").innerHTML = STOCKS.map(([c, n], i) => {
+      const a = maps[i][L][1], b = maps[i][P][1], pct = (a / b - 1) * 100, col = pct >= 0 ? "var(--up)" : "var(--down)";
+      return `<span class="pill">${n} <b>${a.toFixed(2)}</b> <span style="color:${col}">${pct >= 0 ? "+" : ""}${pct.toFixed(2)}%</span></span>`; }).join("");
+    drawK();
+  } catch (e) { $("#k_head").innerHTML = `<div class="err">行情加载失败：${e.message}</div>`; }
+}
+function head(i){
+  const k = kData[i], p = i > 0 ? kData[i - 1].c : k.o, chg = k.c - p, pct = chg / p * 100, col = chg >= 0 ? "var(--up)" : "var(--down)";
+  const tot = (k.c / 1000 - 1) * 100;
+  $("#k_head").innerHTML = `<div><span class="big" style="color:${col}">${k.c.toFixed(2)}</span>
+    <span style="font-size:17px;font-weight:600;margin-left:8px;color:${col}">${chg >= 0 ? "+" : ""}${chg.toFixed(2)}  ${chg >= 0 ? "+" : ""}${pct.toFixed(2)}%</span></div>
+    <div class="row"><span class="pill">${k.d}</span><span class="pill">开 ${k.o.toFixed(1)}</span><span class="pill">高 ${k.h.toFixed(1)}</span>
+    <span class="pill">低 ${k.l.toFixed(1)}</span><span class="pill">成交额 ${(k.amt / 1e8).toFixed(1)} 亿</span>
+    <span class="pill">区间 ${tot >= 0 ? "+" : ""}${tot.toFixed(1)}%</span></div>`;
+}
+const BAR = 9;   // 每根 K 线占的宽度（CSS 像素）
+function drawK(){
+  const cv = $("#kc"); if (!kData || !cv.offsetWidth) return;
+  const dpr = window.devicePixelRatio || 1, W = cv.offsetWidth, H = 360;
+  cv.width = W * dpr; cv.height = H * dpr; cv.style.height = H + "px";
+  const g = cv.getContext("2d"); g.scale(dpr, dpr); g.clearRect(0, 0, W, H);
+  const RIGHT = 46, PW = W - RIGHT, n = Math.max(10, Math.floor(PW / BAR));
+  kOff = Math.max(0, Math.min(kOff, kData.length - n));
+  const end = kData.length - kOff, first = Math.max(0, end - n), vis = kData.slice(first, end), x0 = PW - vis.length * BAR;
+  const top = 8, kh = 250, vt = 272, vh = 66;
+  let hi = Math.max(...vis.map(k => k.h)), lo = Math.min(...vis.map(k => k.l)); const pd = (hi - lo) * 0.06 || 1; hi += pd; lo -= pd;
+  const Y = v => top + (hi - v) / (hi - lo) * kh, vmax = Math.max(...vis.map(k => k.amt));
+  g.font = "11px sans-serif"; g.fillStyle = "#8a94a6"; g.strokeStyle = "#eef1f6"; g.lineWidth = 1;
+  for (let i = 0; i <= 4; i++) { const v = lo + (hi - lo) * i / 4, y = Y(v); g.beginPath(); g.moveTo(0, y); g.lineTo(PW, y); g.stroke(); g.fillText(v.toFixed(0), PW + 4, y + 4); }
+  g.fillText((vmax / 1e8).toFixed(0) + "亿", PW + 4, vt + 10);
+  // 均线 MA5 / MA20
+  [[5, "#f59e0b"], [20, "#6366f1"]].forEach(([m, col]) => {
+    g.strokeStyle = col; g.lineWidth = 1.2; g.beginPath(); let st = false;
+    vis.forEach((k, j) => { const gi = first + j; if (gi < m - 1) return; let s = 0; for (let t = gi - m + 1; t <= gi; t++) s += kData[t].c;
+      const x = x0 + j * BAR + BAR / 2, y = Y(s / m); if (st) g.lineTo(x, y); else { g.moveTo(x, y); st = true; } }); g.stroke(); });
+  // K 线（红涨空心、绿跌实心）和成交额
+  vis.forEach((k, j) => {
+    const x = x0 + j * BAR, up = k.c >= k.o, col = up ? "#e5484d" : "#16a34a";
+    g.strokeStyle = col; g.lineWidth = 1;
+    g.beginPath(); g.moveTo(x + BAR / 2, Y(k.h)); g.lineTo(x + BAR / 2, Y(Math.max(k.o, k.c))); g.moveTo(x + BAR / 2, Y(Math.min(k.o, k.c))); g.lineTo(x + BAR / 2, Y(k.l)); g.stroke();
+    const y1 = Y(Math.max(k.o, k.c)), bh = Math.max(1, Y(Math.min(k.o, k.c)) - y1);
+    if (up) g.strokeRect(x + 1.5, y1, BAR - 3, bh); else { g.fillStyle = col; g.fillRect(x + 1.5, y1, BAR - 3, bh); }
+    g.fillStyle = up ? "#e5484d55" : "#16a34a55"; const vv = k.amt / vmax * vh; g.fillRect(x + 1.5, vt + vh - vv, BAR - 3, vv);
+  });
+  g.fillStyle = "#8a94a6";
+  const step = Math.ceil(vis.length / 4);
+  for (let j = 0; j < vis.length; j += step) g.fillText(vis[j].d.slice(5), x0 + j * BAR, H - 4);
+  const si = kSel - first;
+  if (kSel >= 0 && si >= 0 && si < vis.length) { const x = x0 + si * BAR + BAR / 2; g.strokeStyle = "#64748b"; g.setLineDash([3, 3]); g.beginPath(); g.moveTo(x, top); g.lineTo(x, vt + vh); g.stroke(); g.setLineDash([]); }
+  $("#k_tip").innerHTML = `<span style="color:#f59e0b">— MA5</span><span style="color:#6366f1">— MA20</span><span>左右拖动看更早；点一下看当天</span>`;
+  cv._map = { x0, n: vis.length, first };
+}
+(function(){
+  const cv = $("#kc"); let sx = null, so = 0, moved = false;
+  cv.addEventListener("pointerdown", e => { sx = e.clientX; so = kOff; moved = false; cv.setPointerCapture(e.pointerId); });
+  cv.addEventListener("pointermove", e => { if (sx === null || !kData) return; const dx = e.clientX - sx; if (Math.abs(dx) > 4) moved = true; kOff = so + Math.round(dx / BAR); drawK(); });
+  cv.addEventListener("pointerup", e => {
+    if (!moved && kData && cv._map) { const r = cv.getBoundingClientRect(), j = Math.floor((e.clientX - r.left - cv._map.x0) / BAR);
+      if (j >= 0 && j < cv._map.n) { kSel = cv._map.first + j; head(kSel); } else { kSel = -1; head(kData.length - 1); } drawK(); }
+    sx = null; });
+  window.addEventListener("resize", drawK);
+})();
 
-window.refreshAll = () => { loadWeather(); loadStock(); };
-tick(); setInterval(tick, 1000);
-refreshAll();
-setInterval(() => { if (trading()) loadStock(); }, 5000);
-setInterval(loadWeather, 10 * 60 * 1000);
+window.refreshAll = () => { if (page === "weather") loadWeather(); if (page === "index") loadIndex(); };
+show(page);
 </script>
 </body>
 </html>
